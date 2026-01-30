@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Royal Canin - Busca Inteligente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Questrial&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #E4002B;
+            --primary-dark: #B8001F;
+            --bg: #FAFAFA;
+            --card-bg: #FFFFFF;
+            --text: #1A1A1A;
+            --text-light: #666666;
+            --border: #E8E8E8;
+        }
+        
+        body {
+            font-family: 'Questrial', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        .container { max-width: 900px; margin: 0 auto; }
+        
+        .logo {
+            font-family: 'DM Serif Display', serif;
+            font-size: 3rem;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            text-align: center;
+            font-size: 0.95rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 3rem;
+        }
+        
+        .search-container {
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 1.2rem;
+            font-size: 1.1rem;
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 1rem;
+            font-family: 'Questrial', sans-serif;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(228, 0, 43, 0.1);
+        }
+        
+        .search-button {
+            width: 100%;
+            padding: 1.2rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.05rem;
+            cursor: pointer;
+            font-family: 'Questrial', sans-serif;
+            transition: all 0.3s;
+        }
+        
+        .search-button:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        .search-button:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .loading { display: none; text-align: center; padding: 2rem; color: var(--text-light); }
+        .loading.active { display: block; }
+        
+        .results { display: none; }
+        .results.active { display: block; }
+        
+        .result-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        
+        .result-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        
+        .product-item {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .product-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .product-description {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            margin-bottom: 0.7rem;
+        }
+        
+        .product-tag {
+            display: inline-block;
+            background: rgba(228, 0, 43, 0.08);
+            color: var(--primary);
+            padding: 0.4rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin: 0.2rem;
+        }
+        
+        .suggestions {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .suggestions-title {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+        }
+        
+        .suggestion-btn {
+            display: inline-block;
+            padding: 0.7rem 1.2rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin: 0.3rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .suggestion-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        @media (max-width: 768px) {
+            body { padding: 1rem; }
+            .logo { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">Royal Canin</div>
+        <div class="subtitle">Busca Inteligente de Produtos</div>
+        
+        <div class="search-container">
+            <input 
+                type="text" 
+                class="search-input" 
+                id="searchInput" 
+                placeholder="Digite sua pergunta... Ex: Qual a melhor ração para gato filhote?"
+            >
+            <button class="search-button" id="searchButton">Buscar</button>
+        </div>
+        
+        <div class="loading" id="loading"><p>Analisando catálogo...</p></div>
+        <div class="results" id="results"></div>
+        
+        <div class="suggestions">
+            <div class="suggestions-title">Sugestões de busca</div>
+            <button class="suggestion-btn" data-query="Qual a melhor ração para gato filhote?">Ração para gato filhote</button>
+            <button class="suggestion-btn" data-query="Qual ração para cachorro com problemas digestivos?">Problemas digestivos</button>
+            <button class="suggestion-btn" data-query="Ração para gato castrado">Gato castrado</button>
+            <button class="suggestion-btn" data-query="Yorkshire Terrier adulto">Yorkshire Terrier</button>
+            <button class="suggestion-btn" data-query="Gato com problema renal">Problema renal gatos</button>
+            <button class="suggestion-btn" data-query="Cachorro Golden Retriever filhote">Golden Retriever</button>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        // Dados do catálogo compactados
+        const catalog = {
+            gatos: {
+                filhotes: [
+                    {n:'MOTHER & BABYCAT',d:'1-4 meses, gestantes e lactantes',c:['11125-400g','11123-1.5kg','11126-4kg']},
+                    {n:'KITTEN',d:'4-12 meses',c:['11119-1.5kg','11120-400g']},
+                    {n:'KITTEN STERILISED',d:'Castrados 6-12 meses',c:['11129-400g','11128-1.5kg','11130-4kg']}
+                ],
+                castrados: [
+                    {n:'STERILISED',d:'Castrados a partir de 1 ano',c:['11134-400g','11133-1.5kg','11135-4kg','11136-7.5kg']},
+                    {n:'STERILISED 7+',d:'Castrados a partir de 7 anos',c:['11112-400g','11111-1.5kg']},
+                    {n:'STERILISED 12+',d:'Castrados idosos 12+ anos',c:['11139-400g','11138-1.5kg','11092-4kg']}
+                ],
+                sensibilidades: [
+                    {n:'HAIRBALL',d:'Formação de bolas de pelo',c:['11095-400g','11094-1.5kg','11048-3kg']},
+                    {n:'DIGESTIVE CARE',d:'Sensibilidade digestiva',c:['11093-400g','11091-1.5kg','11046-3kg']},
+                    {n:'HAIR & SKIN',d:'Cuidados pele e pelagem',c:['11087-400g','11086-1.5kg','11039-3kg']},
+                    {n:'LIGHT',d:'Tendência ao sobrepeso',c:['11089-400g','11088-1.5kg','11042-3kg']},
+                    {n:'APPETITE CONTROL',d:'Apetite insaciável',c:['11278-400g','11277-1.5kg']},
+                    {n:'DENTAL CARE',d:'Placa dentária e tártaro',c:['11098-400g','11096-1.5kg','11049-3kg']}
+                ],
+                lifestyle: [
+                    {n:'INDOOR',d:'Ambientes internos',c:['11106-400g','11099-1.5kg','11107-4kg']},
+                    {n:'FIT',d:'Peso ideal, acesso externo',c:['11140-400g','11137-1.5kg','11141-4kg']},
+                    {n:'SENSIBLE',d:'Digestivo sensível',c:['11109-400g','11108-1.5kg']},
+                    {n:'EXIGENT',d:'Apetite exigente',c:['11117-400g','11118-1.5kg']}
+                ],
+                racas: [
+                    {n:'PERSA ADULT',d:'Raça Persa adulto',c:['11084-400g','11083-1.5kg','11085-7.5kg']},
+                    {n:'MAINE COON ADULT',d:'Raça Maine Coon',c:['11097-1.5kg','11100-4kg']}
+                ],
+                veterinaria: [
+                    {n:'URINARY S/O',d:'Problemas urinários',c:['11255-400g','11250-1.5kg','11253-4kg']},
+                    {n:'RENAL',d:'Insuficiência renal',c:['11268-400g','11262-1.5kg','11266-4kg']},
+                    {n:'GASTROINTESTINAL',d:'Distúrbios intestinais',c:['11243-400g','11241-1.5kg','11242-4kg']},
+                    {n:'SATIETY',d:'Redução de peso',c:['11264-400g','11259-1.5kg','11261-4kg']},
+                    {n:'DIABETIC',d:'Diabetes mellitus',c:['11244-1.5kg']},
+                    {n:'HYPOALLERGENIC',d:'Sensibilidades alimentares',c:['11260-400g','11254-1.5kg','11256-4kg']}
+                ]
+            },
+            caes: {
+                xsmall: [
+                    {n:'X-SMALL PUPPY',d:'Filhotes até 4kg (2-10 meses)',c:['11276-500g','11274-1kg','11275-2.5kg']},
+                    {n:'X-SMALL ADULT',d:'Adultos miniatura',c:['11267-1kg','11269-2.5kg']},
+                    {n:'X-SMALL 8+',d:'Maduros 8+ anos',c:['11271-1kg','11272-2.5kg']}
+                ],
+                mini: [
+                    {n:'MINI PUPPY',d:'Filhotes pequenos 2-10 meses',c:['11183-1kg','11184-2.5kg','11186-7.5kg']},
+                    {n:'MINI ADULT',d:'Adultos até 10kg',c:['11175-1kg','11176-2.5kg','11177-7.5kg']},
+                    {n:'MINI 8+',d:'Maduros 8+ anos',c:['11164-1kg','11165-2.5kg','11166-7.5kg']},
+                    {n:'MINI INDOOR ADULT',d:'Indoor adultos',c:['11181-1kg','11174-2.5kg']},
+                    {n:'MINI DENTAL',d:'Tártaro e placa',c:['11064-2.5kg']},
+                    {n:'MINI DIGESTIVE',d:'Sensibilidade digestiva',c:['11066-1kg','11867-2.5kg','11068-7.5kg']},
+                    {n:'MINI LIGHT',d:'Tendência obesidade',c:['11075-1kg','11076-2.5kg','11077-7.5kg']},
+                    {n:'MINI DERMACOMFORT',d:'Irritações de pele',c:['11079-1kg','11073-2.5kg']}
+                ],
+                medium: [
+                    {n:'MEDIUM PUPPY',d:'Filhotes 11-25kg (2-12 meses)',c:['11156-2.5kg','11162-12kg']},
+                    {n:'MEDIUM ADULT',d:'Adultos médio porte',c:['11158-2.5kg','11157-12kg']},
+                    {n:'MEDIUM 7+',d:'Maduros 7+ anos',c:['11160-12kg']},
+                    {n:'MEDIUM DIGESTIVE',d:'Sensibilidade digestiva',c:['11061-10.1kg']},
+                    {n:'MEDIUM LIGHT',d:'Ganho de peso',c:['11015-10.1kg']}
+                ],
+                maxi: [
+                    {n:'MAXI PUPPY',d:'Filhotes 26-44kg (2-15 meses)',c:['11155-4kg','11162-12kg']},
+                    {n:'MAXI ADULT',d:'Adultos grande porte',c:['11160-12kg']},
+                    {n:'MAXI 5+',d:'Adultos 5+ anos',c:['11151-12kg']},
+                    {n:'MAXI JOINT CARE',d:'Sensibilidade articular',c:['11060-10.1kg']},
+                    {n:'MAXI LIGHT',d:'Tendência obesidade',c:['11063-2.5kg']}
+                ],
+                giant: [
+                    {n:'GIANT PUPPY',d:'Filhotes gigantes até 8 meses',c:['11147-12kg']},
+                    {n:'GIANT JUNIOR',d:'8-18 meses',c:['11146-12kg']},
+                    {n:'GIANT ADULT',d:'Adultos gigantes',c:['11148-15kg']}
+                ],
+                racas: [
+                    {n:'YORKSHIRE PUPPY',d:'Yorkshire filhote',c:['11001-1kg','11002-2.5kg']},
+                    {n:'YORKSHIRE ADULT',d:'Yorkshire adulto',c:['11058-1kg','11059-2.5kg']},
+                    {n:'SHIH TZU PUPPY',d:'Shih Tzu filhote',c:['11056-1kg','11055-2.5kg']},
+                    {n:'SHIH TZU ADULT',d:'Shih Tzu adulto',c:['11041-1kg','11040-2.5kg','11043-7.5kg']},
+                    {n:'PUG ADULT',d:'Pug adulto',c:['11033-1kg','11034-2.5kg']},
+                    {n:'POMERANIAN ADULT',d:'Pomeranian adulto',c:['11050-1kg','11054-2.5kg']},
+                    {n:'BULLDOG FRANCÊS ADULT',d:'Bulldog Francês adulto',c:['11013-2.5kg','11017-7.5kg']},
+                    {n:'MALTÊS ADULT',d:'Maltês adulto',c:['11024-1kg','11025-2.5kg']},
+                    {n:'POODLE ADULT',d:'Poodle adulto',c:['11036-2.5kg','11038-7.5kg']},
+                    {n:'DACHSHUND ADULT',d:'Dachshund adulto',c:['11029-2.5kg','11030-7.5kg']},
+                    {n:'GOLDEN RETRIEVER ADULT',d:'Golden adulto',c:['11113-10.1kg']},
+                    {n:'LABRADOR ADULT',d:'Labrador adulto',c:['11104-10.1kg']},
+                    {n:'BOXER ADULT',d:'Boxer adulto',c:['11131-10.1kg']},
+                    {n:'PASTOR ALEMÃO ADULT',d:'Pastor Alemão adulto',c:['11103-10.1kg']},
+                    {n:'ROTTWEILER ADULT',d:'Rottweiler adulto',c:['11115-10.1kg']}
+                ],
+                veterinaria: [
+                    {n:'GASTROINTESTINAL',d:'Distúrbios intestinais',c:['11193-2kg','11192-10.1kg']},
+                    {n:'GI LOW FAT',d:'Hiperlipidemia',c:['11194-2kg','11213-1.5kg']},
+                    {n:'HEPATIC',d:'Insuficiência hepática',c:['11206-2kg','11205-10.1kg']},
+                    {n:'SATIETY',d:'Redução de peso',c:['11220-1.5kg','11221-7.5kg']},
+                    {n:'DIABETIC',d:'Diabetes mellitus',c:['11190-1.5kg','11191-10.1kg']},
+                    {n:'URINARY S/O',d:'Problemas urinários',c:['11215-2kg','11211-10.1kg']},
+                    {n:'RENAL',d:'Insuficiência renal',c:['11189-2kg','11188-10.1kg']},
+                    {n:'CARDIAC',d:'Insuficiência cardíaca',c:['11230-2kg','11232-7.5kg']},
+                    {n:'HYPOALLERGENIC',d:'Sensibilidades alimentares',c:['11208-2kg','11207-10.1kg']}
+                ]
+            }
+        };
+        
+        function normalizar(str) {
+            return str.toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+        
+        function buscar(query) {
+            const q = normalizar(query);
+            const palavras = q.split(' ');
+            const resultados = [];
+            
+            // Detectar animal
+            const isGato = palavras.some(p => ['gato', 'gata', 'felino', 'cat'].includes(p));
+            const isCao = palavras.some(p => ['cao', 'cachorro', 'cadela', 'canino', 'dog'].includes(p));
+            
+            // Detectar idade
+            const isFilhote = palavras.some(p => ['filhote', 'puppy', 'kitten', 'baby', 'bebe'].includes(p));
+            const isIdoso = palavras.some(p => ['idoso', 'senior', 'velho', '7', '8', '10', '12'].includes(p));
+            const isCastrado = palavras.some(p => ['castrado', 'esterilizado', 'sterilised'].includes(p));
+            
+            // Detectar problemas
+            const keywords = {
+                digestivo: ['digestivo', 'diarreia', 'intestino', 'estomago', 'vomito'],
+                peso: ['peso', 'gordo', 'magro', 'light', 'obesidade', 'emagrecer', 'satiety'],
+                pele: ['pele', 'coceira', 'dermatite', 'alergia', 'pelagem'],
+                urinario: ['urinario', 'xixi', 'calculo', 'cistite'],
+                renal: ['renal', 'rim', 'insuficiencia'],
+                dental: ['dental', 'dente', 'tartaro'],
+                pelo: ['pelo', 'hairball', 'bola'],
+                diabetes: ['diabetes', 'diabetico', 'glicose'],
+                articular: ['articular', 'junta', 'artrite']
+            };
+            
+            let problema = null;
+            for (let [key, vals] of Object.entries(keywords)) {
+                if (palavras.some(p => vals.includes(p))) {
+                    problema = key;
+                    break;
+                }
+            }
+            
+            // Detectar raça
+            const racas = {
+                'yorkshire': ['yorkshire'],
+                'shih tzu': ['shih', 'tzu'],
+                'pug': ['pug'],
+                'pomeranian': ['pomeranian', 'lulu'],
+                'bulldog frances': ['bulldog', 'frances', 'french'],
+                'maltes': ['maltes', 'maltese'],
+                'poodle': ['poodle'],
+                'dachshund': ['dachshund', 'salsicha'],
+                'golden': ['golden'],
+                'labrador': ['labrador'],
+                'boxer': ['boxer'],
+                'pastor alemao': ['pastor', 'alemao'],
+                'rottweiler': ['rottweiler'],
+                'persa': ['persa', 'persian'],
+                'maine coon': ['maine', 'coon']
+            };
+            
+            let raca = null;
+            for (let [nome, termos] of Object.entries(racas)) {
+                if (termos.some(t => palavras.includes(t))) {
+                    raca = nome;
+                    break;
+                }
+            }
+            
+            // Buscar nos dados
+            function buscarEm(categoria, items) {
+                items.forEach(item => {
+                    const nomeNorm = normalizar(item.n + ' ' + item.d);
+                    let score = 0;
+                    
+                    palavras.forEach(p => {
+                        if (nomeNorm.includes(p)) score++;
+                    });
+                    
+                    if (score > 0) {
+                        resultados.push({...item, cat: categoria, score});
+                    }
+                });
+            }
+            
+            if (isGato) {
+                if (raca) buscarEm('Raças de Gatos', catalog.gatos.racas);
+                if (problema === 'renal' || problema === 'urinario' || problema === 'diabetes') {
+                    buscarEm('Nutrição Veterinária', catalog.gatos.veterinaria);
+                }
+                if (problema === 'digestivo' || problema === 'pelo' || problema === 'pele' || problema === 'peso' || problema === 'dental') {
+                    buscarEm('Sensibilidades', catalog.gatos.sensibilidades);
+                }
+                if (isFilhote) buscarEm('Filhotes', catalog.gatos.filhotes);
+                if (isCastrado) buscarEm('Castrados', catalog.gatos.castrados);
+                if (!problema && !isFilhote && !raca) buscarEm('Estilo de Vida', catalog.gatos.lifestyle);
+            }
+            
+            if (isCao) {
+                if (raca) buscarEm('Raças de Cães', catalog.caes.racas);
+                if (problema) buscarEm('Nutrição Veterinária', catalog.caes.veterinaria);
+                
+                buscarEm('Mini', catalog.caes.mini);
+                buscarEm('Médio', catalog.caes.medium);
+                buscarEm('Grande', catalog.caes.maxi);
+                buscarEm('Miniatura', catalog.caes.xsmall);
+            }
+            
+            return resultados.sort((a,b) => b.score - a.score).slice(0,8);
+        }
+        
+        function exibirResultados(query, resultados) {
+            const container = document.getElementById('results');
+            
+            if (resultados.length === 0) {
+                container.innerHTML = `
+                    <div class="result-card">
+                        <div class="result-title">Nenhum resultado encontrado</div>
+                        <p>Tente usar palavras-chave como: filhote, castrado, digestivo, renal, raça específica, etc.</p>
+                    </div>
+                `;
+            } else {
+                let html = `<div class="result-card">
+                    <div class="result-title">Recomendações para: "${query}"</div>
+                    <p style="margin-bottom:1.5rem;">Encontramos ${resultados.length} produto(s) adequado(s):</p>`;
+                
+                resultados.forEach(r => {
+                    html += `
+                        <div class="product-item">
+                            <div class="category-badge" style="display:inline-block;background:var(--primary);color:white;padding:0.3rem 0.8rem;border-radius:6px;font-size:0.8rem;margin-bottom:0.5rem;">${r.cat}</div>
+                            <div class="product-name">${r.n}</div>
+                            <div class="product-description">${r.d}</div>
+                            <div>${r.c.map(c => `<span class="product-tag">${c}</span>`).join('')}</div>
+                        </div>
+                    `;
+                });
+                
+                html += `</div>`;
+                container.innerHTML = html;
+            }
+            
+            container.classList.add('active');
+        }
+        
+        function executarBusca(query) {
+            if (!query.trim()) {
+                alert('Por favor, digite uma pergunta!');
+                return;
+            }
+            
+            document.getElementById('searchButton').disabled = true;
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('results').classList.remove('active');
+            
+            setTimeout(() => {
+                const resultados = buscar(query);
+                exibirResultados(query, resultados);
+                
+                document.getElementById('searchButton').disabled = false;
+                document.getElementById('loading').classList.remove('active');
+            }, 500);
+        }
+        
+        document.getElementById('searchButton').addEventListener('click', () => {
+            executarBusca(document.getElementById('searchInput').value);
+        });
+        
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') executarBusca(e.target.value);
+        });
+        
+        document.querySelectorAll('.suggestion-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const query = btn.getAttribute('data-query');
+                document.getElementById('searchInput').value = query;
+                executarBusca(query);
+            });
+        });
+    </script>
+</body>
+</html>
